@@ -1,4 +1,4 @@
-KIDWATCH - FILE STRUCTURE, HOW TO RUN, HOW TO PUT IT ON GITHUB
+KIDWATCH - FILE STRUCTURE
 ===============================================================
 
 1. FILE STRUCTURE
