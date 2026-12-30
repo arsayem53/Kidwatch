@@ -1,0 +1,26 @@
+# ---- private data: NEVER commit these ----
+# Wi-Fi password for the ESP32
+secrets.h
+# Telegram bot token
+telegram.txt
+# face data of your family
+faces.json
+zone.json
+settings.json
+# raw video recordings
+clips/
+# incident photos
+static/snaps/
+
+# ---- big / generated files ----
+venv/
+.venv/
+__pycache__/
+*.pyc
+models/
+*.pt
+*.onnx
+*_openvino_model/
+.pytest_cache/
+*.tmp
+.DS_Store

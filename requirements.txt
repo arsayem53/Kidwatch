@@ -1,0 +1,5 @@
+flask>=3.0
+opencv-python>=4.8
+numpy
+requests
+ultralytics>=8.3

@@ -1,0 +1,113 @@
+KIDWATCH - FILE STRUCTURE, HOW TO RUN, HOW TO PUT IT ON GITHUB
+===============================================================
+
+1. FILE STRUCTURE
+-----------------
+kidwatch/
+├── app.py                  The whole PC program (camera reader, pose, faces, alerts, web server)
+├── static/
+│   └── index.html          The dashboard you see in the browser
+├── KidWatch/
+│   ├── KidWatch.ino        ESP32-S3 camera sketch (open THIS in the Arduino IDE)
+│   └── secrets.example.h   Template for your Wi-Fi name/password  ->  copy to secrets.h
+├── tools/
+│   ├── replay.py           Replay a recorded clip through the alert rules (tuning)
+│   └── export_model.py     Optional: export the pose model to OpenVINO (speed)
+├── tests/
+│   └── test_logic.py       Automatic tests for the alert rules
+├── docs/
+│   ├── HARDWARE.md         Pins, wiring, Arduino settings, camera notes
+│   └── images/             Wiring diagram, hardware photo, dashboard screenshots
+├── start.sh                One-command launcher (Linux/macOS)
+├── requirements.txt        Python packages needed to run
+├── requirements-dev.txt    + pytest (for the tests)
+├── telegram.example.txt    Template for optional Telegram alerts -> copy to telegram.txt
+├── README.md               The GitHub front page
+├── LICENSE                 MIT license
+├── .gitignore              Keeps private files OFF GitHub
+└── STRUCTURE_AND_RUN.txt   This file
+
+Files that appear by themselves when you run it (all are git-ignored, never upload them):
+  venv/          Python environment            models/      face models (downloaded)
+  *.pt           pose model (downloaded)       faces.json   face data of your family
+  zone.json      saved zone (only if you ticked "Remember")   settings.json   your alert switches
+  clips/         recorded video                static/snaps/   incident photos
+  telegram.txt   your Telegram token           KidWatch/secrets.h   your Wi-Fi password
+
+
+2. HOW TO RUN  (Linux)
+----------------------
+FIRST TIME ONLY
+  cd kidwatch
+  python3 -m venv venv
+  venv/bin/pip install -r requirements.txt        (big download: it includes PyTorch)
+  # smaller on a CPU-only laptop - run this line BEFORE the one above:
+  # venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+CAMERA (ESP32), first time
+  1. Arduino IDE -> open KidWatch/KidWatch.ino
+  2. Copy KidWatch/secrets.example.h to KidWatch/secrets.h, type your Wi-Fi name + password
+  3. Tools: ESP32S3 Dev Module | PSRAM: OPI PSRAM | Flash 16MB | Partition 16M Flash (3MB APP/9.9MB FATFS)
+            | USB CDC On Boot: Enabled
+  4. Upload. Serial Monitor (115200) shows the stream URL and Wi-Fi signal.
+     "Failed to connect"?  Hold BOOT, tap RST, release BOOT, press Upload.
+
+EVERY DAY
+  bash start.sh                      # finds the camera, opens http://localhost:5000
+Other ways:
+  venv/bin/python app.py --source 0                          webcam
+  venv/bin/python app.py --source http://192.168.x.x:81/stream   fixed camera address
+  venv/bin/python app.py --source clip.mp4                   a video file
+  venv/bin/python app.py --pose-model yolov8s-pose.pt --pose-imgsz 640   stronger PC, more accurate
+Stop with Ctrl+C.   Phone on the same Wi-Fi:  http://<laptop-ip>:5000
+
+IN THE DASHBOARD (first time)
+  People tab  : set yourself = Adult, your child = Child, delete duplicate "Person N" with the X
+  Camera tab  : press "Recommended settings"
+  Draw zone   : click points, click the yellow first point to finish
+  Alerts tab  : switches for each rule, "Enable alert sound"
+
+TESTS
+  venv/bin/pip install -r requirements-dev.txt
+  venv/bin/python -m pytest -q
+
+TUNING WITH REAL VIDEO
+  Dashboard -> "Record clip" -> later:
+  venv/bin/python tools/replay.py clips/clip-XXXX.avi --fall-hold 4
+
+
+3. PUT IT ON GITHUB
+-------------------
+BEFORE YOU START - check these are NOT inside the folder you upload:
+  KidWatch/secrets.h   telegram.txt   faces.json   clips/   static/snaps/   venv/   models/   *.pt
+(The zip you got contains none of them. .gitignore protects you when you use git on the command line.)
+
+OPTION A - command line (recommended; .gitignore is respected)
+  1. On github.com: New repository -> name "kidwatch" -> leave "Add README/.gitignore/license" UNCHECKED -> Create.
+  2. In the terminal:
+       cd kidwatch
+       git init
+       git add .
+       git status            # LOOK at the list: no secrets.h, faces.json, telegram.txt, venv, .pt files
+       git commit -m "KidWatch: ESP32-S3 child safety camera with pose + face AI"
+       git branch -M main
+       git remote add origin https://github.com/<your-username>/kidwatch.git
+       git push -u origin main
+     (GitHub asks for a login: use a Personal Access Token as the password, or install the "gh" tool and run: gh auth login)
+
+OPTION B - web upload (no git)
+  1. Unzip the file on your computer. If you copied your own venv/faces.json/etc. in, DELETE them first
+     (the website ignores .gitignore and would upload everything you drag in).
+  2. github.com -> New repository -> "uploading an existing file" -> drag the CONTENTS of the kidwatch folder
+     (including the hidden .gitignore) -> Commit.
+
+REPO SETTINGS TO FILL IN
+  Description : ESP32-S3 camera + AI home monitor: restricted zone, fall detection and face recognition, running on your own PC.
+  Topics      : esp32-s3, esp32-cam, computer-vision, yolov8, pose-estimation, fall-detection,
+                face-recognition, opencv, flask, iot, embedded, ov3660
+  Screenshots : replace the placeholder PNGs in docs/images/ (keep the same names).
+  License     : MIT is already included (change the name in LICENSE if you want your own name there).
+
+IF YOU EVER COMMIT A PASSWORD BY MISTAKE
+  Changing the file is not enough - it stays in git history. Change the Wi-Fi password / revoke the Telegram token,
+  then delete and recreate the repository.

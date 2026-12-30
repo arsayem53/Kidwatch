@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KidWatch</title>
+<script>
+(() => { let t; try{ t = localStorage.getItem('kw-theme'); }catch(e){}
+  document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); })();
+</script>
+<style>
+:root{
+  --bg:#f3eee4; --surface:#fbf8f2; --ink:#1d2a24; --muted:#667068; --line:#ddd5c5; --tint:#e9e2d3;
+  --accent:#2f6f57; --on-accent:#fff; --alarm:#c8442f; --amber:#b9780f; --night:#27336b;
+  --serif:Georgia,'Times New Roman',serif; --sans:system-ui,'Segoe UI',sans-serif; --mono:ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+[data-theme=dark]{
+  --bg:#0e1512; --surface:#16201b; --ink:#ece6d8; --muted:#8f9b92; --line:#27342d; --tint:#1d2923;
+  --accent:#7cc7a2; --on-accent:#0b1410; --alarm:#ff7a63; --amber:#e7b04a; --night:#8f9cf0; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--sans)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1240px;margin:0 auto;padding:18px 28px 10px}
+.brand{display:flex;align-items:center;gap:10px;font:700 22px var(--serif)}
+.mark{width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--tint)}
+.top-r{display:flex;align-items:center;gap:10px}
+.stat{display:inline-flex;align-items:center;gap:8px;font:500 12px var(--mono);color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--surface)}
+.stat::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.stat.bad{color:var(--alarm);border-color:var(--alarm)}.stat.bad::before{background:var(--alarm)}
+button{font:600 13px var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+#warn{max-width:1240px;margin:0 auto 8px;padding:0 28px}
+#warn p{margin:0 0 6px;padding:9px 14px;border-radius:10px;border:1px solid var(--alarm);color:var(--alarm);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:26px;max-width:1240px;margin:0 auto;padding:6px 28px 40px;align-items:start}
+.stage{position:relative;line-height:0;background:#0b1210;border-radius:18px;overflow:hidden;border:2px solid var(--line)}
+.stage img{display:block;width:100%;height:auto}
+.stage.alert{border-color:var(--alarm);animation:pulse 1s ease-in-out infinite}
+.stage.alert.acked{border-color:var(--amber);animation:none}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--alarm) 25%,transparent)}}
+.stage:fullscreen{display:flex;align-items:center;justify-content:center;border:0;border-radius:0}
+.stage:fullscreen img{width:min(100vw,133.33vh)}
+#draw{position:absolute;pointer-events:none;cursor:crosshair;touch-action:none}
+.badge{position:absolute;top:12px;font:600 12px var(--mono);padding:5px 10px;border-radius:99px;background:rgba(10,16,14,.72);color:#fff;line-height:1.3;letter-spacing:.04em}
+.badge.l{left:12px}.badge.r{right:12px}
+.badge.night{background:rgba(30,40,100,.88)}
+.badge.day{background:rgba(120,80,0,.82)}
+#hintbar{position:absolute;left:12px;right:12px;bottom:12px;padding:8px 12px;border-radius:10px;background:rgba(10,16,14,.8);color:#fff;font:500 13px/1.4 var(--sans);text-align:center}
+.toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.note{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.label{font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:24px 0 10px}
+#shots{display:flex;gap:12px;overflow:auto;padding-bottom:6px}
+#shots:empty::before{content:"No incidents yet.";color:var(--muted);font-size:14px}
+#shots a{flex:none;width:150px;color:var(--muted);font:400 12px/1.35 var(--mono);text-decoration:none}
+#shots img{display:block;width:100%;border-radius:10px;border:1px solid var(--line);margin-bottom:6px}
+aside{display:flex;flex-direction:column}
+#banner{padding:20px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+#banner .eyebrow{margin:0 0 6px;font:500 11.5px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#bTitle{display:block;font:700 30px/1.15 var(--serif)}
+#bText{display:block;margin-top:8px;color:var(--muted)}
+#banner.on{background:var(--alarm);border-color:var(--alarm);color:#fff}
+#banner.on .eyebrow,#banner.on #bText{color:rgba(255,255,255,.88)}
+#banner.on.acked{background:var(--amber);border-color:var(--amber);color:#1d1400}
+#banner.on.acked .eyebrow,#banner.on.acked #bText{color:rgba(29,20,0,.78)}
+#stopBtn{width:100%;margin-top:10px;padding:12px;font-size:14px;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs{display:flex;gap:4px;margin-top:20px;border-bottom:1px solid var(--line)}
+.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted);padding:9px 14px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-top:16px}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+.meta{font:12px var(--mono);color:var(--muted);white-space:nowrap}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:10px 0;font-size:14px}
+.set input[type=range]{width:150px;accent-color:var(--accent)}
+.set input[type=checkbox],.chk input{width:18px;height:18px;accent-color:var(--accent)}
+select,.prow input{font:500 13px var(--sans);color:var(--ink);background:var(--tint);border:1px solid transparent;border-radius:8px;padding:6px 10px}
+.prow{display:flex;align-items:center;gap:8px;margin:7px 0}
+.prow input{flex:1;min-width:0}
+.prow .x{padding:2px 8px;border:0;background:none;color:var(--muted)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none}.dot.on{background:var(--accent)}
+#events{list-style:none;margin:14px 0 0;padding:0;max-height:130px;overflow:auto;font-size:13px}
+#events li{padding:4px 0;border-top:1px solid var(--line)}
+#events time{font:12px var(--mono);color:var(--muted);margin-right:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:var(--surface);padding:9px 6px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg button[data-m=night][aria-pressed=true]{background:var(--night);color:#fff}
+#nightInfo{margin:8px 0 14px;padding:10px 12px;border-radius:10px;background:var(--tint);font-size:13px}
+details{margin-top:10px}summary{cursor:pointer;font-weight:600;font-size:14px}
+@media(max-width:900px){.layout{grid-template-columns:1fr;padding:6px 16px 32px}.top{padding:14px 16px 8px}#warn{padding:0 16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark"></span>KidWatch</div>
+  <div class="top-r"><span class="stat" id="stat">connecting…</span><button id="theme" aria-label="Switch light or dark theme">Dark</button></div>
+</header>
+<div id="warn"></div>
+
+<main class="layout">
+  <div>
+    <div class="stage" id="stage">
+      <img id="video" src="/video" alt="Live camera feed">
+      <canvas id="draw"></canvas>
+      <span class="badge l" id="liveBadge">● LIVE</span>
+      <span class="badge r day" id="modeBadge">☀ DAY</span>
+      <div id="hintbar" hidden>Click to place points around the area. Click the yellow dot or press Enter to finish. Esc cancels.</div>
+    </div>
+    <div class="toolbar">
+      <div class="grp">
+        <button id="drawBtn" class="primary">Draw zone</button>
+        <button id="undo" disabled>Undo point</button>
+        <button id="clear">Clear zone</button>
+        <label class="chk"><input type="checkbox" id="remember"> Remember zone after restart</label>
+      </div>
+      <div class="grp"><button id="rec" title="Saves the raw video to the clips folder so you can test alert settings with tools/replay.py">● Record clip</button><button id="snap">Save photo</button><button id="full">Full screen</button></div>
+    </div>
+    <p class="note" id="zoneNote"></p>
+    <p class="label">Incidents</p>
+    <div id="shots"></div>
+  </div>
+
+  <aside>
+    <div id="banner"><p class="eyebrow">Status</p><b id="bTitle">All clear</b><span id="bText">Nothing dangerous right now.</span></div>
+    <button id="stopBtn" disabled>Stop alert</button>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-p="people" aria-selected="true">People</button>
+      <button class="tab" role="tab" data-p="camera" aria-selected="false">Camera</button>
+      <button class="tab" role="tab" data-p="alerts" aria-selected="false">Alerts</button>
+    </div>
+
+    <section class="panel" id="p-people">
+      <div class="grp" style="justify-content:space-between"><span class="meta" id="pcount">0 in view · 0 known</span><button id="forget">Forget all faces</button></div>
+      <div id="plist"></div>
+      <p class="hint" id="pHint">Set each person to <b>Adult</b> or <b>Child</b>. Anyone left on “Unknown” can raise the unknown-person alert. Use ✕ to delete a duplicate.</p>
+      <ul id="events"></ul>
+    </section>
+
+    <section class="panel" id="p-camera" hidden>
+      <div class="seg" id="nightSeg">
+        <button data-m="auto">Auto</button><button data-m="day">☀ Day</button><button data-m="night">🌙 Night</button>
+      </div>
+      <div id="nightInfo"></div>
+      <div id="cfg"></div>
+      <details><summary>Advanced</summary><div id="adv"></div></details>
+      <div class="grp" style="margin-top:14px"><button id="preset">Recommended settings</button></div>
+      <p class="hint" id="cfgMsg"></p>
+    </section>
+
+    <section class="panel" id="p-alerts" hidden>
+      <div id="alertSet"></div>
+      <p class="hint">Fall alert waits this long after someone goes down, so bending over or sitting never counts. A person lying on the floor who was <i>not</i> standing a moment before is ignored.</p>
+      <div class="grp" style="margin-top:14px"><button id="sound">Enable alert sound</button></div>
+      <p class="hint">Browsers need one click before they can play sound or speak.</p>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const post = (url, body) => fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}).then(r => r.json()).catch(() => ({}));
+const video = $('video'), cv = $('draw'), ctx = cv.getContext('2d');
+let pts = [], cursor = null, drawing = false;
+let recording = false, soundOn = false, audio = null, beepTimer = null, lastRinging = false, spoken = '', shotKey = '', pKey = null, lastSettings = '';
+
+// ---------- zone drawing (only active after pressing "Draw zone")
+function fit(){
+  const w = video.clientWidth, h = video.clientHeight;
+  if(!w || !h) return;
+  Object.assign(cv.style, {left: video.offsetLeft + 'px', top: video.offsetTop + 'px', width: w + 'px', height: h + 'px'});
+  cv.width = w; cv.height = h; render();
+}
+new ResizeObserver(fit).observe(video);
+video.addEventListener('load', fit); window.addEventListener('resize', fit);
+
+function setDrawing(on){
+  drawing = on; pts = []; cursor = null;
+  cv.style.pointerEvents = on ? 'auto' : 'none';
+  $('drawBtn').textContent = on ? 'Cancel drawing' : 'Draw zone';
+  $('drawBtn').classList.toggle('primary', !on);
+  $('hintbar').hidden = !on; $('undo').disabled = !on;
+  render();
+}
+function norm(e){
+  const r = cv.getBoundingClientRect();
+  return [Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1), Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1)];
+}
+function render(){
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if(!pts.length) return;
+  const px = ([x, y]) => [x * cv.width, y * cv.height];
+  ctx.lineWidth = 2; ctx.strokeStyle = '#22c55e'; ctx.fillStyle = 'rgba(34,197,94,.25)';
+  ctx.beginPath();
+  pts.forEach((p, i) => { const [x, y] = px(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  if(pts.length > 2){ ctx.save(); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  if(cursor){ const [x, y] = px(cursor); ctx.lineTo(x, y); }
+  ctx.stroke();
+  pts.forEach((p, i) => {
+    const [x, y] = px(p); ctx.beginPath();
+    ctx.arc(x, y, i === 0 && pts.length >= 3 ? 9 : 5, 0, 7);
+    ctx.fillStyle = i === 0 ? '#facc15' : '#fff'; ctx.fill(); ctx.stroke();
+  });
+}
+cv.addEventListener('click', e => {
+  const p = norm(e);
+  if(pts.length >= 3 && Math.hypot((p[0] - pts[0][0]) * cv.width, (p[1] - pts[0][1]) * cv.height) < 14){ finish(); return; }
+  pts.push(p); render();
+});
+cv.addEventListener('mousemove', e => { if(pts.length){ cursor = norm(e); render(); } });
+cv.addEventListener('mouseleave', () => { cursor = null; render(); });
+document.addEventListener('keydown', e => {
+  if(!drawing || ['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+  if(e.key === 'Enter') finish();
+  else if(e.key === 'Backspace'){ pts.pop(); render(); }
+  else if(e.key === 'Escape') setDrawing(false);
+});
+async function finish(){
+  if(pts.length < 3) return;
+  const send = pts.slice(); setDrawing(false);
+  await post('/zone', {points: send, remember: $('remember').checked});
+}
+$('drawBtn').onclick = () => setDrawing(!drawing);
+$('undo').onclick = () => { pts.pop(); render(); };
+$('clear').onclick = async () => { setDrawing(false); await fetch('/zone', {method:'DELETE'}); };
+$('stopBtn').onclick = () => post('/ack', {});
+$('rec').onclick = () => post('/record', {on: !recording});
+$('full').onclick = () => $('stage').requestFullscreen();
+$('snap').onclick = () => { location.href = '/snapshot'; };          // full-resolution photo, no drawings
+
+// ---------- sound
+function beep(){
+  if(!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'square'; o.frequency.value = 880; g.gain.value = 0.15;
+  o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.25);
+}
+function syncBeep(){
+  const want = lastRinging && soundOn;
+  if(want && !beepTimer){ beep(); beepTimer = setInterval(beep, 700); }
+  if(!want && beepTimer){ clearInterval(beepTimer); beepTimer = null; }
+}
+$('sound').onclick = () => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? 'Sound on (click to mute)' : 'Enable alert sound';
+  if(soundOn) beep(); syncBeep();
+};
+
+// ---------- tabs
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+  ['people', 'camera', 'alerts'].forEach(p => $('p-' + p).hidden = p !== t.dataset.p);
+});
+
+// ---------- people
+function renderPeople(s){
+  $('pcount').textContent = `${s.people_now} in view · ${s.people_total} known`;
+  const key = s.people.map(p => p.id + ':' + p.name + ':' + p.role).join('|');
+  const typing = document.activeElement && document.activeElement.closest('#plist');
+  if(key !== pKey && !typing){
+    pKey = key;
+    const box = $('plist'); box.innerHTML = '';
+    s.people.forEach(p => {
+      const row = document.createElement('div'); row.className = 'prow';
+      row.innerHTML = `<span class="dot" id="d${p.id}"></span><input value="${esc(p.name)}" aria-label="Name">` +
+        `<select aria-label="Role"><option value="">Unknown</option><option value="adult">Adult</option><option value="child">Child</option></select>` +
+        `<span class="meta" id="m${p.id}"></span><button class="x" title="Remove" aria-label="Remove">✕</button>`;
+      row.querySelector('select').value = p.role;
+      row.querySelector('input').onchange = e => post('/rename', {id: p.id, name: e.target.value});
+      row.querySelector('select').onchange = e => post('/role', {id: p.id, role: e.target.value});
+      row.querySelector('.x').onclick = () => post('/delete', {id: p.id});
+      box.appendChild(row);
+    });
+  }
+  s.people.forEach(p => {
+    const d = $('d' + p.id), m = $('m' + p.id); if(!d) return;
+    d.classList.toggle('on', p.present);
+    m.textContent = `${p.visits}×`;
+  });
+  $('events').innerHTML = s.events.slice().reverse().map(e =>
+    `<li><time>${new Date(e.t * 1000).toLocaleTimeString()}</time>${esc(e.text)}</li>`).join('');
+}
+$('forget').onclick = async () => { if(confirm('Delete all saved faces?')){ await fetch('/forget', {method:'POST'}); pKey = null; } };
+
+// ---------- camera
+const CAM = [
+  ['size', 'Resolution', ['320×240', '640×480', '800×600', '1280×720 HD', '1600×1200', '1920×1080 Full HD', '2048×1536 (3 MP)']],
+  ['quality', 'Compression (low = sharper)', 10, 30],
+  ['brightness', 'Brightness', -2, 2], ['contrast', 'Contrast', -2, 2],
+  ['saturation', 'Color', -2, 2], ['sharpness', 'Sharpness', -2, 2]];
+const ADV = [
+  ['gainceiling', 'Low-light boost limit', ['2×', '4×', '8×', '16×', '32×', '64×', '128×']],
+  ['ae_level', 'Exposure bias', -2, 2],
+  ['lenc', 'Fix dark corners', 0, 1], ['flip', 'Flip upside down', 0, 1], ['mirror', 'Mirror', 0, 1]];
+function field([id, label, a, b]){
+  const input = Array.isArray(a) ? `<select id="c_${id}">${a.map((t, i) => `<option value="${i}">${t}</option>`).join('')}</select>`
+    : (a === 0 && b === 1) ? `<input type="checkbox" id="c_${id}">` : `<input type="range" id="c_${id}" min="${a}" max="${b}">`;
+  return `<label class="set">${label}${input}</label>`;
+}
+$('cfg').innerHTML = CAM.map(field).join('');
+$('adv').innerHTML = ADV.map(field).join('');
+[...CAM, ...ADV].forEach(([id]) => $('c_' + id).onchange = e => {
+  const el = e.target; camera(`?var=${id}&val=${el.type === 'checkbox' ? +el.checked : el.value}`);
+});
+function showCamera(d){
+  $('cfgMsg').textContent = d.error || '';
+  if(d.error) return;
+  for(const [k, v] of Object.entries(d)){
+    const el = $('c_' + k); if(!el || document.activeElement === el) continue;
+    if(el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  }
+}
+const camera = async q => { try{ showCamera(await (await fetch('/camera' + q)).json()); }catch(e){ $('cfgMsg').textContent = 'Camera not reachable'; } };
+$('preset').onclick = () => camera('?var=preset&val=1');
+document.querySelectorAll('#nightSeg button').forEach(b => b.onclick = () => post('/night', {mode: b.dataset.m}));
+setTimeout(() => camera(''), 2000);
+
+function renderNight(n){
+  const isNight = n.mode === 'night';
+  document.querySelectorAll('#nightSeg button').forEach(b =>
+    b.setAttribute('aria-pressed', n.auto ? b.dataset.m === 'auto' : b.dataset.m === n.mode));
+  const badge = $('modeBadge');
+  badge.className = 'badge r ' + (isNight ? 'night' : 'day');
+  badge.textContent = (isNight ? '🌙 NIGHT' : '☀ DAY') + (n.auto ? ' · auto' : '');
+  $('nightInfo').innerHTML = `Camera is in <b>${isNight ? '🌙 night mode' : '☀ day mode'}</b>${n.auto ? ' (switches by itself)' : ' (set by you)'}.` +
+    (n.luma === null ? '' : `<br>Scene brightness: <b>${Math.round(n.luma)}</b> / 255`) +
+    `<br><span class="meta">Night mode = real camera change: brighter, but grainier and a bit slower.</span>`;
+}
+
+// ---------- alert settings
+const TOG = [['zone', 'Restricted zone'], ['fall', 'Fall'], ['stranger', 'Unknown person'],
+  ['climb', 'Child climbing / reaching up'], ['adult_ok', 'Skip child-in-zone alert if an adult is in view']];
+$('alertSet').innerHTML = TOG.map(([k, l]) => `<label class="set">${l}<input type="checkbox" id="t_${k}"></label>`).join('') +
+  `<label class="set">Fall wait <span><input type="range" id="t_fall_hold" min="1" max="10" step="0.5"> <b id="fh"></b>s</span></label>`;
+TOG.forEach(([k]) => $('t_' + k).onchange = e => post('/settings', {[k]: e.target.checked}));
+$('t_fall_hold').oninput = e => { $('fh').textContent = e.target.value; };
+$('t_fall_hold').onchange = e => post('/settings', {fall_hold: +e.target.value});
+function renderSettings(st){
+  const key = JSON.stringify(st); if(key === lastSettings) return; lastSettings = key;
+  TOG.forEach(([k]) => { if(document.activeElement !== $('t_' + k)) $('t_' + k).checked = !!st[k]; });
+  if(document.activeElement !== $('t_fall_hold')){ $('t_fall_hold').value = st.fall_hold; $('fh').textContent = st.fall_hold; }
+}
+
+// ---------- status polling
+async function poll(){
+  try{
+    const s = await (await fetch('/status')).json();
+    if(cv.width !== video.clientWidth || cv.height !== video.clientHeight) fit();
+    try{ renderPeople(s); renderNight(s.night); renderSettings(s.settings); }catch(e){ console.error(e); }
+
+    const stalled = s.frame_age === null || s.frame_age > 3;
+    $('stat').className = 'stat' + (stalled ? ' bad' : '');
+    $('stat').textContent = stalled ? 'Camera feed stalled — check the camera / terminal'
+      : `video ${s.cam_fps} fps · AI ${s.pose_idle ? 'resting' : s.pose_fps + '/s'}` + (s.size ? ` · ${s.size[0]}×${s.size[1]}` : '');
+    $('warn').innerHTML = [s.pose_error, s.face_error].filter(Boolean).map(m => `<p>${esc(m)}</p>`).join('');
+
+    $('zoneNote').textContent = !s.zone_set ? 'No restricted zone. Press “Draw zone” to make one.'
+      : (s.zone_restored ? 'Zone restored from your last session. ' : 'Zone active. ') + (s.zone_saved ? 'It will be remembered after a restart.' : 'It is forgotten when the app restarts.');
+    if(s.zone_set && document.activeElement !== $('remember')) $('remember').checked = s.zone_saved;
+
+    recording = s.recording;
+    $('rec').textContent = recording ? '■ Stop recording' : '● Record clip';
+    $('rec').classList.toggle('primary', recording);
+    $('liveBadge').textContent = recording ? '● REC' : '● LIVE';
+
+    const ringing = s.alert && !s.acked;
+    $('stage').classList.toggle('alert', s.alert);
+    $('stage').classList.toggle('acked', s.alert && s.acked);
+    $('banner').classList.toggle('on', s.alert);
+    $('banner').classList.toggle('acked', s.alert && s.acked);
+    $('stopBtn').disabled = !ringing;
+    if(!s.alert){
+      $('bTitle').textContent = 'All clear';
+      $('bText').textContent = s.zone_set ? 'Nothing dangerous right now.' : 'Watching for falls and unknown people. Draw a zone to also guard an area.';
+    } else {
+      const t = new Date(s.alert_since * 1000).toLocaleTimeString();
+      $('bTitle').textContent = s.reason || 'Danger detected';
+      $('bText').textContent = s.acked ? `Alert stopped. Started at ${t}. It resets once the danger is gone.` : `Detected at ${t}. Press Stop alert once you have checked.`;
+    }
+    if(s.reason && s.reason !== spoken && soundOn) speechSynthesis.speak(new SpeechSynthesisUtterance('Warning. ' + s.reason));
+    spoken = s.reason;
+    const key = s.incidents.map(i => i.img).join();
+    if(key !== shotKey){
+      shotKey = key;
+      $('shots').innerHTML = s.incidents.map(i => `<a href="${i.img}" target="_blank"><img src="${i.img}" alt="">${new Date(i.t * 1000).toLocaleTimeString()} ${esc(i.text)}</a>`).join('');
+    }
+    lastRinging = ringing; syncBeep();
+  }catch(e){ $('stat').className = 'stat bad'; $('stat').textContent = 'server not reachable'; }
+}
+setInterval(poll, 500); poll();
+
+// ---------- theme
+const root = document.documentElement;
+function setTheme(t){ root.dataset.theme = t; $('theme').textContent = t === 'dark' ? 'Light' : 'Dark'; try{ localStorage.setItem('kw-theme', t); }catch(e){} }
+$('theme').onclick = () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+setTheme(root.dataset.theme);
+</script>
+</body>
+</html>
