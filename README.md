@@ -8,9 +8,24 @@ A home camera for working parents that does more than record: it **watches the v
 > [!WARNING]
 > This is a prototype, not a safety device. It can miss things and it can raise false alarms. Never use it as a replacement for supervising a child.
 
-## Screenshots
-
 <img src="docs/images/alert_02_person_in_restricted_zone.png" alt="Alert for a person in the restricted zone">
+
+## What it does
+
+| Feature | How it works |
+| - | - |
+| **Restricted zone** | Draw an area on the live video (click points). An alert fires when a child, or an unidentified person, stays inside it. Adults are ignored. |
+| **Fall detection** | Uses the body's shoulder and hip points. Needs both visible, so sitting at a desk never counts. Someone must go down *and stay down* after having been upright. |
+| **Unknown person** | Faces are recognised locally. Mark family members as *Adult* / *Child*; a clear, front-facing face that is neither raises an alert (only once someone is marked, so you are never a "stranger"). |
+| **Climbing / reaching up** | Optional, children only, off by default. |
+| **Day / night camera mode** | Real sensor change (more gain, brighter, grainier), automatic by scene brightness or manual. A badge on the video always shows the current mode. |
+| **Camera controls** | Resolution up to 3 MP, compression, brightness, contrast, sharpness, low-light boost, flip / mirror - from the dashboard. |
+| **Alarm outputs** | Red glow + sound + spoken warning in the dashboard, flashing LED + buzzer + OLED on the camera, optional Telegram photo. |
+| **Record + replay** | Record raw clips, then replay them offline to count false alarms and tune settings with real data. |
+
+Everything runs **on your own computer**. Nothing is sent to the cloud (Telegram is optional and off unless you add a token).
+
+## Screenshots
 
 <table>
 <tr>
@@ -39,21 +54,6 @@ A home camera for working parents that does more than record: it **watches the v
 
 </details>
 
-## What it does
-
-| Feature | How it works |
-| - | - |
-| **Restricted zone** | Draw an area on the live video (click points). An alert fires when a child, or an unidentified person, stays inside it. Adults are ignored. |
-| **Fall detection** | Uses the body's shoulder and hip points. Needs both visible, so sitting at a desk never counts. Someone must go down *and stay down* after having been upright. |
-| **Unknown person** | Faces are recognised locally. Mark family members as *Adult* / *Child*; a clear, front-facing face that is neither raises an alert (only once someone is marked, so you are never a "stranger"). |
-| **Climbing / reaching up** | Optional, children only, off by default. |
-| **Day / night camera mode** | Real sensor change (more gain, brighter, grainier), automatic by scene brightness or manual. A badge on the video always shows the current mode. |
-| **Camera controls** | Resolution up to 3 MP, compression, brightness, contrast, sharpness, low-light boost, flip / mirror - from the dashboard. |
-| **Alarm outputs** | Red glow + sound + spoken warning in the dashboard, flashing LED + buzzer + OLED on the camera, optional Telegram photo. |
-| **Record + replay** | Record raw clips, then replay them offline to count false alarms and tune settings with real data. |
-
-Everything runs **on your own computer**. Nothing is sent to the cloud (Telegram is optional and off unless you add a token).
-
 ## How it is built
 
 ```text
@@ -72,51 +72,12 @@ ESP32-S3 CAM ──Wi-Fi (MJPEG)──►  camera thread  ─┬─► video t
 
 - ESP32-S3 CAM board, N16R8 (16 MB flash / 8 MB PSRAM) with an OV3660 (or OV2640) camera
 - IP5306 Type-C charging module + 3.7 V LiPo battery
-- Optional: RGB LED, active buzzer, SSD1306 OLED - pins in [`docs/HARDWARE.md`](docs/HARDWARE.md "docs/HARDWARE.md")
+- Optional: RGB LED, active buzzer, SSD1306 OLED - see below
 - A laptop / PC on the same 2.4 GHz Wi-Fi. A GPU is not required.
 
-### Device connections
+![Wiring diagram](docs/images/wiring-diagram.png)
 
-![wiring-diagram](docs/images/wiring-diagram.png)
-
-| Device | Device pin | ESP32-S3 pin | Note |
-| - | - | - | - |
-| OV3660 camera | ribbon cable | on-board camera connector | no jumper wires |
-| OLED SSD1306 | VCC | 3V3 |   |
-| OLED SSD1306 | GND | GND |   |
-| OLED SSD1306 | SDA | GPIO 2 | I2C, address 0x3C |
-| OLED SSD1306 | SCL | GPIO 1 | I2C |
-| RGB LED (common anode) | common (+) | 3V3 |   |
-| RGB LED | red | GPIO 41 | through 220 ohm |
-| RGB LED | green | GPIO 40 | through 220 ohm |
-| RGB LED | blue | GPIO 39 | through 220 ohm |
-| Active buzzer | + | GPIO 42 |   |
-| Active buzzer | - | GND |   |
-| IP5306 module | OUT 5V + | 5V | powers the board |
-| IP5306 module | OUT - | GND |   |
-| LiPo 3.7 V battery | + (red) | IP5306 battery + pad | check polarity |
-| LiPo 3.7 V battery | - (black) | IP5306 battery - pad |   |
-| Charger | USB-C | IP5306 USB-C port | charges the battery |
-
-*Do not power the board by USB and the IP5306 at the same time: disconnect the module's 5V wire before uploading code.*
-
-### Photos
-
-<table>
-<tr>
-<td align="center"><img src="docs/images/hardware_01_front.png" alt="Front"><br><sub>Front</sub></td>
-<td align="center"><img src="docs/images/hardware_02_back.png" alt="Back"><br><sub>Back</sub></td>
-</tr>
-</table>
-
-<table>
-<tr>
-<td align="center"><img src="docs/images/hardware_03_state1.png" alt="State 1"><br><sub>State 1</sub></td>
-<td align="center"><img src="docs/images/hardware_03_state2.png" alt="State 2"><br><sub>State 2</sub></td>
-<td align="center"><img src="docs/images/hardware_03_state3.png" alt="State 3"><br><sub>State 3</sub></td>
-<td align="center"><img src="docs/images/hardware_03_state4.png" alt="State 4"><br><sub>State 4</sub></td>
-</tr>
-</table>
+The [hardware guide](docs/HARDWARE.md) has the pin-by-pin wiring table, power notes, Arduino settings and photos of the build.
 
 ## Quick start
 
@@ -131,17 +92,19 @@ ESP32-S3 CAM ──Wi-Fi (MJPEG)──►  camera thread  ─┬─► video t
 
 ```bash
 python3 -m venv venv
+# CPU-only machine? This smaller PyTorch build saves a lot of space:
+venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 venv/bin/pip install -r requirements.txt
-bash start.sh                 # finds the camera by itself and opens http://localhost:5000
+bash start.sh                 # finds the camera by itself and opens http://localhost:5000
 ```
+
+If you have a GPU you want to use, skip the `torch` line.
 
 Windows: `py -m venv venv`, `venv\Scripts\pip install -r requirements.txt`, `venv\Scripts\python app.py`.
 
 Other sources: `python app.py --source 0` (webcam), `--source clip.mp4` (video file), `--source http://<camera-ip>:81/stream`.
- The face models (about 37 MB) and `yolov8n-pose.pt` download automatically on the first run.
 
-*`ultralytics` pulls in PyTorch, which is large. To save space on a CPU-only machine run*
- *`venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu` before the line above.*
+The face models (about 37 MB) and `yolov8n-pose.pt` download automatically on the first run.
 
 ### 3. First setup in the dashboard
 
@@ -172,7 +135,7 @@ The tests cover the alert rules (sitting, falling, zone, roles, unknown person) 
 
 | Problem | Try |
 | - | - |
-| `No virtual environment yet` | Run the two `venv` commands above. |
+| `No virtual environment yet` | Run the `venv` commands in Quick start. |
 | "Not found yet" for the camera | Camera powered? Same Wi-Fi? OLED shows an IP? Or run with `--source http://<ip>:81/stream`. |
 | "Camera feed stalled" | Weak Wi-Fi (check dBm in the Serial Monitor) or weak power supply or low battery (charge it). |
 | Camera tab says "did not answer" | Upload the latest `KidWatch.ino`. |

@@ -26,7 +26,7 @@ If `esp_camera_init` fails on another board, only these pins need to change.
 GPIO 35, 36, 37 are used by the octal PSRAM on N16R8 boards: do not use them.
 
 ## Power
-LiPo 3.7 V -> IP5306 module -> ESP32-S3 5V and GND pins (see Device connections below).
+LiPo 3.7 V -> IP5306 module -> ESP32-S3 5V and GND pins (see [Device connections](#device-connections)).
 
 ## Arduino IDE settings
 Board **ESP32S3 Dev Module**, PSRAM **OPI PSRAM**, Flash **16MB (128Mb)**,
@@ -64,13 +64,13 @@ Libraries: *Adafruit SSD1306*, *Adafruit GFX*.
 > Do not power the board by USB and the IP5306 at the same time: disconnect the module's 5V wire before uploading code.
 
 
-### Hardware
+## Photos
 
 | Front | Back |
 |---|---|
 | ![Front](images/hardware_01_front.png) | ![Back](images/hardware_02_back.png) |
 
-| State 1 | State 2 | State 3 | State 4 |
+| Power on | Starting | Connecting to Wi-Fi | All clear |
 |---|---|---|---|
-| ![State 1](images/hardware_03_state1.png) | ![State 2](images/hardware_03_state2.png) | ![State 3](images/hardware_03_state3.png) | ![State 4](images/hardware_03_state4.png) |
+| ![Power on](images/hardware_03_state1.png) | ![Starting](images/hardware_03_state2.png) | ![Connecting to Wi-Fi](images/hardware_03_state3.png) | ![All clear](images/hardware_03_state4.png) |
 
