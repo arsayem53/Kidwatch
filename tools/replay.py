@@ -15,7 +15,7 @@ import sys
 import cv2
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import app  # noqa: E402
+from monitor import pose, rules, state  # noqa: E402
 
 
 def run(path, zone=None, model=None, pose_fps=6.0, fall_hold=None):
@@ -23,13 +23,13 @@ def run(path, zone=None, model=None, pose_fps=6.0, fall_hold=None):
     if not cap.isOpened():
         raise SystemExit(f"Cannot open {path}")
     fps = cap.get(cv2.CAP_PROP_FPS) or 10.0
-    model = model or app.load_pose()
-    app.tracks.clear()
-    app.deb.since.clear()
-    app.deb.touched.clear()
-    app.state["zone"] = zone or []
+    model = model or pose.load_pose()
+    rules.tracks.clear()
+    rules.deb.since.clear()
+    rules.deb.touched.clear()
+    state.state["zone"] = zone or []
     if fall_hold:
-        app.settings["fall_hold"] = fall_hold
+        state.settings["fall_hold"] = fall_hold
     step = max(1, round(fps / pose_fps))
     log, prev, idx, t = [], set(), 0, 0.0
     while True:
@@ -41,7 +41,7 @@ def run(path, zone=None, model=None, pose_fps=6.0, fall_hold=None):
         if (idx - 1) % step:
             continue
         h, w = frame.shape[:2]
-        reasons, _ = app.analyse(model.detect(frame), t, w, h)
+        reasons, _ = rules.analyse(model.detect(frame), t, w, h)
         cur = set(reasons)
         log += [(t, "START", r) for r in sorted(cur - prev)] + [(t, "END", r) for r in sorted(prev - cur)]
         prev = cur
